@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>khalidshopping.com</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9}
+header{background:#020617;color:#fff;padding:15px;text-align:center;font-size:22px;font-weight:bold}
+.site-name{font-size:28px;color:#38bdf8}
+nav{display:flex;gap:10px;justify-content:center;background:#0f172a;padding:10px}
+nav button{padding:10px 16px;border:none;border-radius:6px;cursor:pointer;background:#2563eb;color:#fff;font-weight:bold}
+.container{max-width:1100px;margin:auto;padding:15px}
+.hidden{display:none}
+.card{background:#fff;border-radius:10px;padding:15px;margin-bottom:15px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.product{background:#fff;border-radius:10px;padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.1);display:flex;flex-direction:column}
+.product img,.product video{width:100%;height:170px;object-fit:cover;border-radius:8px;background:#000}
+.product h4{margin:8px 0 4px}
+.product p{margin:4px 0;font-size:14px}
+.price{color:green;font-weight:bold;font-size:16px}
+.callbtn{margin-top:auto;background:#16a34a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer}
+input,textarea{width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ccc}
+.postbtn{background:#2563eb;color:#fff;border:none;padding:12px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
+.notice{background:#dcfce7;color:#14532d;padding:10px;border-radius:6px;margin-bottom:10px;font-size:14px}
+.adbox{background:linear-gradient(135deg,#fde68a,#f59e0b);padding:30px;text-align:center;border-radius:10px;font-size:22px;font-weight:bold}
+footer{text-align:center;color:#666;padding:15px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="site-name">khalidshopping.com</div>
+  <div>📞 Call Before You Pay</div>
+</header>
+
+<nav>
+  <button onclick="showPage('home')">Home</button>
+  <button onclick="showPage('post')">Post Product</button>
+</nav>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="homePage">
+  <div class="card notice">
+    ✅ No online payment.<br>
+    📞 Call seller first. Pay when package arrives.
+  </div>
+  <h3>Products</h3>
+  <div id="productGrid" class="grid"></div>
+</div>
+
+<!-- POST -->
+<div id="postPage" class="hidden">
+  <div class="card">
+    <div class="notice">
+      📢 Your phone number WILL be shown publicly.
+    </div>
+    <h3>Post Your Product</h3>
+    <input id="pName" placeholder="Product name">
+    <input id="pPrice" placeholder="Price">
+    <textarea id="pDesc" placeholder="Description"></textarea>
+    <input id="pPhone" placeholder="Your Phone Number (public)">
+    <input id="pFile" type="file" accept="image/*,video/*">
+    <button class="postbtn" onclick="watchAdThenPost()">Watch Ad & Post</button>
+  </div>
+
+  <div id="adPage" class="card hidden">
+    <div class="adbox">
+      ▶ Advertisement...<br>
+      Please wait <span id="count">5</span> seconds
+    </div>
+  </div>
+</div>
+
+</div>
+
+<footer>
+khalidshopping.com © 2026 — Call Before Delivery, Pay on Arrival
+</footer>
+
+<script>
+const homePage=document.getElementById("homePage");
+const postPage=document.getElementById("postPage");
+const adPage=document.getElementById("adPage");
+const productGrid=document.getElementById("productGrid");
+const countSpan=document.getElementById("count");
+
+let products=JSON.parse(localStorage.getItem("call2buy_products")||"[]");
+
+function showPage(p){
+  homePage.classList.add("hidden");
+  postPage.classList.add("hidden");
+  if(p==="home")homePage.classList.remove("hidden");
+  if(p==="post")postPage.classList.remove("hidden");
+}
+
+function render(){
+  productGrid.innerHTML="";
+  products.forEach(p=>{
+    const div=document.createElement("div");
+    div.className="product";
+
+    let media=p.type==="image"
+      ? `<img src="${p.file}">`
+      : `<video src="${p.file}" controls></video>`;
+
+    div.innerHTML=`
+      ${media}
+      <h4>${p.name}</h4>
+      <p class="price">${p.price}</p>
+      <p>${p.desc}</p>
+      <p>📞 <b>${p.phone}</b></p>
+      <a href="tel:${p.phone}">
+        <button class="callbtn">Call Seller</button>
+      </a>
+    `;
+    productGrid.appendChild(div);
+  });
+}
+
+function watchAdThenPost(){
+  adPage.classList.remove("hidden");
+  let t=5;
+  countSpan.textContent=t;
+  const timer=setInterval(()=>{
+    t--;
+    countSpan.textContent=t;
+    if(t<=0){
+      clearInterval(timer);
+      adPage.classList.add("hidden");
+      postProduct();
+    }
+  },1000);
+}
+
+function postProduct(){
+  const name=document.getElementById("pName").value;
+  const price=document.getElementById("pPrice").value;
+  const desc=document.getElementById("pDesc").value;
+  const phone=document.getElementById("pPhone").value;
+  const fileInput=document.getElementById("pFile");
+
+  if(!name||!price||!desc||!phone||fileInput.files.length===0){
+    alert("Fill all fields");
+    return;
+  }
+
+  const file=fileInput.files[0];
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const dataUrl=e.target.result;
+    const type=file.type.startsWith("video")?"video":"image";
+
+    products.push({name,price,desc,phone,file:dataUrl,type});
+    localStorage.setItem("call2buy_products",JSON.stringify(products));
+
+    alert("Product posted!");
+    showPage("home");
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+render();
+</script>
+
+</body>
+</html>
